@@ -6,7 +6,7 @@
 
 Generate images, video, speech and music, edit images, transcribe audio, chat with LLMs, run workflows and agents, and search 1,000+ AI models on Wiro AI from Raycast.
 
-[![Raycast extension](https://img.shields.io/badge/Raycast-extension-111111?style=for-the-badge&color=111111)](https://www.raycast.com/) [![macOS](https://img.shields.io/badge/platform-macOS-111111?style=for-the-badge&color=111111)](#install) [![CI](https://img.shields.io/github/actions/workflow/status/wiroai/Wiro-Raycast/ci.yml?branch=main&style=for-the-badge&label=CI&color=111111)](https://github.com/wiroai/Wiro-Raycast/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-111111?style=for-the-badge&color=111111)](./LICENSE)
+[![Raycast Store](https://img.shields.io/badge/Raycast-Store-111111?style=for-the-badge&color=111111)](https://www.raycast.com/wiroai/wiro-ai) [![macOS](https://img.shields.io/badge/platform-macOS-111111?style=for-the-badge&color=111111)](#install) [![CI](https://img.shields.io/github/actions/workflow/status/wiroai/Wiro-Raycast/ci.yml?branch=main&style=for-the-badge&label=CI&color=111111)](https://github.com/wiroai/Wiro-Raycast/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-111111?style=for-the-badge&color=111111)](./LICENSE)
 
 [Website](https://wiro.ai) · [Models](https://wiro.ai/models) · [Docs](https://wiro.ai/docs) · [Dashboard](https://wiro.ai/panel)
 
@@ -63,7 +63,9 @@ While a task runs you can open your task history on wiro.ai or cancel the task (
 
 ## Install
 
-To run the extension from this repository:
+Install **Wiro AI** from the [Raycast Store](https://www.raycast.com/wiroai/wiro-ai): open the page and click **Install Extension**, or search for Wiro AI in Raycast's **Store** command.
+
+To run the extension from this repository instead:
 
 1. Install [Raycast](https://www.raycast.com) and [Node.js](https://nodejs.org) 22.
 2. Clone the repository and install its dependencies:
