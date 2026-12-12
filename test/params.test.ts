@@ -246,7 +246,7 @@ test("labels are title cased", () => {
 });
 
 test("adult-content and live models stay out of the lists", () => {
-  assert.equal(isListedModel("openai/gpt-image-2"), true);
+  assert.equal(isListedModel("openai/gpt-image-2-6-sunburst"), true);
   assert.equal(isListedModel("acme/model-uncensored"), false);
   assert.equal(isListedModel("acme/model", "Model", "An abliterated chat model"), false);
   assert.equal(isListedModel("acme/nsfw-detector", "NSFW Detector"), true, "moderation tools stay");
