@@ -37,8 +37,8 @@ test("the gateway gets the key, or key:secret, as a Bearer token", () => {
 });
 
 test("model IDs are checked before any request", () => {
-  assert.deepEqual(splitSlug("openai/gpt-image-2"), ["openai", "gpt-image-2"]);
-  assert.throws(() => splitSlug("gpt-image-2"), /owner\/model/);
+  assert.deepEqual(splitSlug("openai/gpt-image-2-6-sunburst"), ["openai", "gpt-image-2-6-sunburst"]);
+  assert.throws(() => splitSlug("gpt-image-2-6-sunburst"), /owner\/model/);
   assert.equal(modelPageUrl("google/veo3-1"), "https://wiro.ai/models/google/veo3-1");
 });
 
