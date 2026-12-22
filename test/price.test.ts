@@ -137,3 +137,49 @@ test("an output count setting multiplies a per-output price", () => {
   const perOutput = { dynamicprice: [{ inputs: {}, price: 0.035, priceMethod: "per-output-file" }] };
   assert.equal(quote(perOutput, { maxImages: 2 }).label, "$0.07 for 2 output files");
 });
+
+const imageFee = (price: number) => ({
+  dynamicprice: [{ inputs: {}, price, priceMethod: "per-output-file", priceInput: 0.01 }],
+});
+
+test("each input image adds its price to every output file", () => {
+  const sixteen = Array.from({ length: 16 }, (_, index) => `${index}.png`);
+  const examples: [number, Record<string, unknown>, number][] = [
+    [0.006, { samples: "1" }, 0.006],
+    [0.006, { inputImage: ["a.png"], samples: "1" }, 0.016],
+    [0.006, { inputImage: ["a.png", "b.png"], samples: 3 }, 0.078],
+    [0.025, { inputImage: ["a.png"], inputImageMask: ["m.png"], inputImageMarkup: ["k.png"], samples: "2" }, 0.07],
+    [0.025, { inputImage: ["a.png"], inputImageUrl: "https://x.test/1.png,https://x.test/2.png", samples: "1" }, 0.055],
+    [0.025, { inputImage: ["", " ", "a.png"], samples: "1" }, 0.035],
+    [0.025, { inputImage: "https://x.test/1.png", samples: "2" }, 0.07],
+    [0.025, { inputImage: ["a.png", "a.png"], samples: "1" }, 0.045],
+    [0.05, { inputImage: ["a.png"], n: "4" }, 0.24],
+    [0.211, { inputImage: sixteen, samples: "10" }, 3.71],
+    [0.006, { inputImage: ["boat, final.png"] }, 0.016],
+  ];
+  for (const [price, params, charge] of examples) {
+    assert.equal(quote(imageFee(price), params).amount?.toFixed(6), charge.toFixed(6), JSON.stringify(params));
+  }
+
+  const plain = { dynamicprice: [{ inputs: {}, price: 0.03, priceMethod: "per-output-file" }] };
+  assert.equal(priceLine(quote(plain, { inputImage: ["a.png", "b.png"], samples: "2" })), "$0.06 for 2 output files");
+});
+
+test("the price line says what the input images add", () => {
+  const line = (params: Record<string, unknown>, discount?: number) =>
+    priceLine(quote({ ...imageFee(0.006), discount }, params));
+  assert.equal(line({}), "$0.006. Each input image adds $0.01 to every output file.");
+  assert.equal(
+    line({ inputImage: ["a.png"] }),
+    "$0.016. This includes $0.01 for 1 input image, which adds $0.01 to every output file.",
+  );
+  const two = { inputImage: ["a.png", "b.png"], samples: 3 };
+  assert.equal(
+    line(two),
+    "$0.078 for 3 output files. This includes $0.06 for 2 input images. Each adds $0.01 to every output file.",
+  );
+  assert.equal(
+    line(two, 50),
+    "$0.039 for 3 output files (50% off). This includes $0.03 for 2 input images. Each adds $0.005 to every output file.",
+  );
+});
