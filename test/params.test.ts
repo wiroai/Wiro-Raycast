@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  billedParams,
   fieldParams,
   fileMatchesKind,
   fileSlotError,
@@ -17,6 +18,7 @@ import {
   validateField,
 } from "../src/lib/params";
 import type { FileSlot } from "../src/lib/params";
+import { priceLine, quote } from "../src/lib/price";
 import type { WiroModel } from "../src/lib/wiro";
 
 // Shaped like Tool/Detail for an image model with a price list.
@@ -235,6 +237,30 @@ test("URL twins of file inputs are not shown as text fields", () => {
 test("required settings that are not sent get their catalog defaults, samples do not", () => {
   assert.deepEqual(hiddenDefaults(imageModel, ["resolution", "prompt"]), { quality: "low", samples: 1 });
   assert.deepEqual(hiddenDefaults(videoModel, []), { duration: "5" });
+});
+
+test("a run is priced with the default of a setting it leaves out", () => {
+  // black-forest-labs/flux-1-dev is priced by samples, an optional number.
+  const items = [
+    { id: "prompt", type: "textarea", label: "Prompt", required: true, defaultvalue: "A sample prompt" },
+    { id: "inputLink", type: "text", label: "Link", defaultvalue: "https://example.com/s.png" },
+    { id: "inputCount", type: "number", label: "Count", defaultvalue: "2" },
+    { id: "samples", type: "number", label: "Samples", defaultvalue: "1", minvalue: 1, maxvalue: 8 },
+    { id: "thinking", type: "checkbox", label: "Thinking", defaultvalue: "true" },
+  ];
+  const dynamicprice = [1, 2].map((samples) => ({
+    inputs: { samples: String(samples) },
+    price: 0.02 * samples,
+    priceMethod: "per-run",
+  }));
+  const model = { parameters: [{ items }], dynamicprice };
+  assert.deepEqual(billedParams(model, { samples: 2 }), { samples: 2, thinking: "true" });
+  const fields = modelFields(model);
+  const shown = (values: Record<string, unknown>) =>
+    priceLine(quote(model, billedParams(model, fieldParams(fields, values)), { promptChars: 6 }));
+  assert.equal(shown({ samples: "" }), shown({ samples: "1" }), "an emptied field runs at its default");
+  assert.match(shown({ samples: "" }), /^\$0\.02/);
+  assert.match(shown({ samples: "2" }), /^\$0\.04/);
 });
 
 test("form values become run parameters", () => {
