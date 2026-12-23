@@ -12,6 +12,7 @@ import {
   runApiHeaders,
   splitSlug,
   statusLabel,
+  taskCost,
   urlField,
   type Task,
 } from "../src/lib/wiro";
@@ -80,6 +81,11 @@ test("money and time are formatted for people", () => {
   assert.equal(formatUsd(0.5), "$0.50");
   assert.equal(formatUsd(1.88), "$1.88");
   assert.equal(formatCost("0"), undefined);
+  const done = { status: "task_postprocess_end", pexit: "0", totalcost: "0.15" };
+  assert.equal(taskCost({ ...done, chargedcost: "0.06" }), "$0.06");
+  for (const chargedcost of [null, undefined, ""]) assert.equal(taskCost({ ...done, chargedcost }), "$0.15");
+  assert.equal(taskCost({ ...done, chargedcost: "0" }), "Free");
+  assert.equal(taskCost({ ...done, pexit: "1", totalcost: "0", chargedcost: "0" }), undefined);
   assert.equal(formatCost("0.0336"), "$0.034");
   assert.equal(formatSeconds("12.0000"), "12 s");
   assert.equal(formatSeconds(95), "1 min 35 s");
