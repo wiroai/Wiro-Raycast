@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { agentReply, isMessageFinished, messageFailed, replyMedia, toAgentSummary } from "../src/lib/agent";
 import { kindOf, taskResults } from "../src/lib/outputs";
-import { fullSlugOf, isRunFinished, parseWorkflow, runOutputs, runProgress } from "../src/lib/workflow";
+import { fullSlugOf, isRunFinished, parseWorkflow, runCost, runOutputs, runProgress } from "../src/lib/workflow";
 
 test("task outputs become items by kind, with LLM answers and printed text as text", () => {
   const files = taskResults({
@@ -151,4 +151,16 @@ test("only secret-looking workflow inputs lose their saved value", () => {
   assert.equal(byKey.openai_api_key.initialValue, "");
   assert.equal(byKey.accessToken.initialValue, "");
   assert.equal(byKey.openai_api_key.hasSavedValue, true, "a saved secret still counts as given");
+});
+
+test("a workflow run costs its charge, and the list price is called that until it is booked", () => {
+  const done = { status: "completed", totalcost: "0.15" };
+  assert.equal(runCost({ ...done, chargedcost: "0.06" }), "$0.06");
+  assert.equal(runCost({ ...done, chargedcost: "0" }), "Free");
+  for (const chargedcost of [null, undefined, ""]) {
+    assert.equal(runCost({ ...done, chargedcost }), "$0.15 (list price)");
+    assert.equal(runCost({ ...done, status: "failed", chargedcost }), undefined);
+  }
+  assert.equal(runCost({ ...done, status: "failed", chargedcost: "0" }), undefined);
+  assert.equal(runCost({ ...done, status: "failed", chargedcost: "0.02" }), "$0.02", "the steps that ran are charged");
 });
