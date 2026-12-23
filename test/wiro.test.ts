@@ -87,6 +87,8 @@ test("money and time are formatted for people", () => {
   const done = { status: "task_postprocess_end", pexit: "0", totalcost: "0.15" };
   assert.equal(taskCost({ ...done, chargedcost: "0.06" }), "$0.06");
   for (const chargedcost of [null, undefined, ""]) assert.equal(taskCost({ ...done, chargedcost }), "$0.15");
+  assert.equal(taskCost({ ...done, chargedcost: null }, true), "$0.15 (list price)");
+  assert.equal(taskCost({ ...done, totalcost: "0", chargedcost: null }, true), undefined);
   assert.equal(taskCost({ ...done, chargedcost: "0" }), "Free");
   assert.equal(taskCost({ ...done, pexit: "1", totalcost: "0", chargedcost: "0" }), undefined);
   assert.equal(formatCost("0.0336"), "$0.034");
