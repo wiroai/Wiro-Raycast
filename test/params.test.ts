@@ -211,6 +211,20 @@ test("the form puts default, price-changing and key settings first and the rest 
   assert.equal(modelFields(speechModel).find((field) => field.id === "voice")?.advanced, false, "voice comes first");
 });
 
+test("a list of sizes is a text field with the model's own sizes", () => {
+  const sizes = { id: "targetSizes", type: "multi-input", label: "Target Sizes", required: true };
+  const [field] = modelFields({
+    parameters: [{ items: [{ ...sizes, defaultvalue: "1024x1024;1920x1080" }] }],
+    dynamicprice: [],
+  });
+  assert.deepEqual(
+    [field.kind, field.defaultValue, field.required, field.advanced],
+    ["text", "1024x1024;1920x1080", true, false],
+  );
+  assert.equal(validateField(field, " "), "Required");
+  assert.deepEqual(fieldParams([field], { targetSizes: "1200x628" }), { targetSizes: "1200x628" });
+});
+
 test("URL twins of file inputs are not shown as text fields", () => {
   assert.equal(
     modelFields(videoModel).some((field) => field.id === "inputImageUrl"),

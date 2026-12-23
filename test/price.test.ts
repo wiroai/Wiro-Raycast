@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { matchingRow, priceLine, priceRows, quote, startingPrice, startingPriceText } from "../src/lib/price";
+import type { ToolParameter } from "../src/lib/wiro";
+import {
+  matchingRow,
+  priceLine,
+  priceRows,
+  quote,
+  shortStartingPrice,
+  startingPrice,
+  startingPriceText,
+} from "../src/lib/price";
 
 const perRun = {
   dynamicprice: [
@@ -122,6 +131,27 @@ test("the caller's discount lowers the price and shows on the line", () => {
   assert.equal(priceLine(quote(perRun, { quality: "low", resolution: "1k" })), "$0.006");
 });
 
+test("a run is free after a 100% discount, however the model is priced", () => {
+  const reported = [{ inputs: {}, price: 0, priceMethod: "reported-price", note: "$0.14 per 1M tokens" }];
+  for (const model of [{ dynamicprice: reported }, { approximatelycost: 0.0023 }, perRun]) {
+    const free = quote({ ...model, discount: 100 }, { quality: "low", resolution: "1k" });
+    assert.equal(free.amount, 0);
+    assert.equal(priceLine(free), "Free (100% off)");
+  }
+});
+
+test("starting prices take the discount off", () => {
+  const offer = { ...perRun, discount: 60 };
+  assert.equal(startingPrice(offer)?.amount.toFixed(6), "0.002400");
+  assert.equal(startingPriceText(offer), "From $0.0024 per run (60% off)");
+  assert.equal(shortStartingPrice(offer), "from $0.0024");
+  assert.equal(startingPriceText({ approximatelycost: 0.0218, discount: "50" }), "About $0.011 per run (50% off)");
+  assert.equal(startingPriceText({ approximatelycost: 0.0218, discount: 100 }), "Free (100% off)");
+  assert.equal(shortStartingPrice({ ...perRun, discount: 100 }), "Free");
+  assert.equal(shortStartingPrice(perRun), "from $0.006");
+  assert.equal(shortStartingPrice({}), undefined);
+});
+
 test("starting prices for the search list", () => {
   assert.deepEqual(startingPrice(perRun), { amount: 0.006, method: "per-run" });
   assert.equal(startingPriceText(perRun), "From $0.006 per run");
@@ -136,6 +166,33 @@ test("starting prices for the search list", () => {
 test("an output count setting multiplies a per-output price", () => {
   const perOutput = { dynamicprice: [{ inputs: {}, price: 0.035, priceMethod: "per-output-file" }] };
   assert.equal(quote(perOutput, { maxImages: 2 }).label, "$0.07 for 2 output files");
+});
+
+test("a per-output price counts the files a run makes", () => {
+  const image = { id: "inputImage", type: "combinefileinput", label: "Image", required: true };
+  const prompt = { id: "prompt", type: "textarea", label: "Prompt" };
+  const perFile = (...items: ToolParameter[]) => ({
+    dynamicprice: [{ inputs: {}, price: 0.059, priceMethod: "per-output-file" }],
+    parameters: [{ items }],
+  });
+  const three = { inputImage: ["a.png", "b.png", "c.png"] };
+  // One file for each size.
+  const resize = perFile(image, prompt);
+  const sizes = "1024x1024;1920x1080;1080x1920";
+  assert.equal(quote(resize, { ...three, targetSizes: sizes }).label, "$0.177 for 3 output files");
+  assert.equal(quote(resize, { targetSizes: "1200x628, 1080x1080," }).label, "$0.118 for 2 output files");
+  assert.equal(quote(resize, { targetSizes: ["1200x628"] }).label, "$0.059");
+  // One file for each input file on a model without a prompt.
+  assert.equal(quote(perFile(image), three).label, "$0.177 for 3 output files");
+  assert.equal(quote(perFile(image), {}).label, "$0.059");
+  assert.equal(quote(perFile(image, prompt), three).label, "$0.059");
+  // Kandinsky ImageSR 2.0 takes 8 images at 8K, and Wan 2.7 Image makes at most 4 separate images.
+  const ten = { inputImage: Array.from({ length: 10 }, (_, index) => `${index}.png`) };
+  assert.equal(quote(perFile(image), { ...ten, maxSize: "8K" }).label, "$0.472 for 8 output files");
+  assert.equal(quote(perFile(image), { ...ten, maxSize: "4K" }).label, "$0.59 for 10 output files");
+  const wan = perFile(image, prompt);
+  assert.equal(quote(wan, { samples: 6, enableSequential: "false" }).label, "$0.236 for 4 output files");
+  assert.equal(quote(wan, { samples: 6, enableSequential: "true" }).label, "$0.354 for 6 output files");
 });
 
 const imageFee = (price: number) => ({
