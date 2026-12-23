@@ -7,8 +7,11 @@ import {
   formatCost,
   formatSeconds,
   formatUsd,
+  getWorkflowRun,
+  hasCharge,
   isSuccessful,
   modelPageUrl,
+  readCharged,
   runApiHeaders,
   splitSlug,
   statusLabel,
@@ -105,4 +108,34 @@ test("server-sent events are split into data payloads across chunks", () => {
 test("gateway model names drop the Wiro prefix", () => {
   assert.equal(displayName("(Wiro) GPT-5.4 Mini", "openai/gpt-5-4-mini"), "GPT-5.4 Mini");
   assert.equal(displayName(undefined, "openai/gpt-5-4-mini"), "openai/gpt-5-4-mini");
+});
+
+test("an ended workflow run is read again until its charge is booked", async (t) => {
+  type Reply = string | null | Error;
+  const follow = async (replies: Reply[], signal = new AbortController().signal) => {
+    let reads = 0;
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+      assert.match(url, /\/Workflow\/RunDetail$/);
+      assert.deepEqual(JSON.parse(String(init.body)), { workflowtoken: "run-1" });
+      const reply = replies[reads++] ?? null;
+      if (reply instanceof Error) throw reply;
+      return Response.json({
+        result: true,
+        workflowrun: { status: "completed", totalcost: "0.15", chargedcost: reply },
+        workflowrunnodes: [],
+      });
+    });
+    const charged = await readCharged(
+      (readSignal) => getWorkflowRun("run-1", { apiKey: "key-1" }, readSignal),
+      ({ run }) => hasCharge(run),
+      signal,
+      0,
+    );
+    return { charge: charged?.run.chargedcost, reads };
+  };
+  assert.deepEqual(await follow([null, "0.06"]), { charge: "0.06", reads: 2 });
+  assert.deepEqual(await follow(["0"]), { charge: "0", reads: 1 }, "a free run is charged 0");
+  assert.deepEqual(await follow([new Error("offline"), "0.06"]), { charge: "0.06", reads: 2 });
+  assert.deepEqual(await follow([]), { charge: undefined, reads: 5 });
+  assert.deepEqual(await follow(["0.06"], AbortSignal.abort()), { charge: undefined, reads: 0 });
 });
