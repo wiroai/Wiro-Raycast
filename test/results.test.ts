@@ -126,6 +126,9 @@ test("agents and their replies", () => {
   assert.deepEqual(replyMedia("Here it is:\nMEDIA: https://cdn1.wiro.ai/a/b.png\nsee https://example.com"), [
     "https://cdn1.wiro.ai/a/b.png",
   ]);
+  assert.deepEqual(replyMedia("Your poster: https://api.wiro.ai/v1/File/a1B2c3/poster%20one.png, as you asked."), [
+    "https://api.wiro.ai/v1/File/a1B2c3/poster%20one.png",
+  ]);
   assert.equal(isMessageFinished("agent_end"), true);
   assert.equal(isMessageFinished("agent_output"), false);
   assert.equal(messageFailed("agent_error"), true);

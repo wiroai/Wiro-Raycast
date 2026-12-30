@@ -69,14 +69,16 @@ export function agentReply(row: Record<string, unknown>): string {
   return typeof row.debugoutput === "string" ? row.debugoutput.trim() : "";
 }
 
+/** A media file anywhere in a line, on Wiro's CDN or behind a file link of the API. */
+const WIRO_MEDIA =
+  /https?:\/\/(?:cdn\d*\.wiro\.ai|api\.wiro\.ai\/v1\/File)\/\S+\.(?:png|jpe?g|webp|gif|mp4|mov|webm|mp3|wav|m4a)/i;
+
 /** Files the reply links to on Wiro's hosts, each on its own line or after "MEDIA:". */
 export function replyMedia(reply: string): string[] {
   const urls: string[] = [];
   for (const line of reply.split("\n")) {
     const match = /^\s*(?:MEDIA:\s*)?(https?:\/\/\S+)\s*$/i.exec(line);
-    const url =
-      match?.[1] ??
-      /(https?:\/\/cdn\d*\.wiro\.ai\/\S+\.(?:png|jpe?g|webp|gif|mp4|mov|webm|mp3|wav|m4a))/i.exec(line)?.[1];
+    const url = match?.[1] ?? WIRO_MEDIA.exec(line)?.[0];
     if (url && !urls.includes(url)) urls.push(url);
   }
   return urls;
