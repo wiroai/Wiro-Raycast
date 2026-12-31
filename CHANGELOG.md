@@ -1,5 +1,9 @@
 # Wiro AI Changelog
 
+## [Pictures in Agent Replies] - {PR_MERGE_DATE}
+
+- Message Agent also shows a picture linked in the middle of a sentence when its link starts with api.wiro.ai
+
 ## [Prices That Match the Charge] - {PR_MERGE_DATE}
 
 - On models where each input image adds to the price of every output file, the price line now counts the images you picked and says how much they add
